@@ -1,0 +1,22 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+
+# Output / Generated files
+*.csv
+eval/coarsestage_plots/
+eval/finestage_plots/
+eval/spec_plots/
