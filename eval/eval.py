@@ -201,10 +201,11 @@ def parse_args():
     parser.add_argument('--model_path', type=str, help="Specify the path to the onnx model provided")
     parser.add_argument('--offset_t', type=float, default=0.0, help="Specify the offset of error output in ms")
     parser.add_argument('--worker', type=int, default=40, help="Specify the number of workers for eval")
+    parser.add_argument('--plot', action='store_true', help="Generate spectrogram plots during execution.")
 
     return parser.parse_args()
 
-def step(input_dir, dataset_dir, clip_path, aec_moser, offset_t):
+def step(input_dir, dataset_dir, clip_path, aec_moser, offset_t, plot=False):
     # Debugging prints - added at start of function
     print(f"\n{'='*50}")
     print(f"Processing: {clip_path}")
@@ -254,11 +255,49 @@ def step(input_dir, dataset_dir, clip_path, aec_moser, offset_t):
     score.update(clip_scores)
 
     print(f"Results: Echo MOS: {score['echo_mos']:.4f}, Deg MOS: {score['deg_mos']:.4f}")
+    
+    if plot:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        import librosa.display
+        
+        base_name = os.path.basename(clip_path).replace('_mic.wav', '').replace('.wav', '')
+        # Output folder logic
+        out_plot_dir = 'finestage_plots' if 'ours' in input_dir else 'coarsestage_plots'
+        os.makedirs(out_plot_dir, exist_ok=True)
+        os.makedirs('spec_plots', exist_ok=True)
+        
+        # Gen Mic plot
+        mic_plot_path = os.path.join('spec_plots', f"{base_name}_mic.png")
+        if not os.path.exists(mic_plot_path):
+            S = librosa.stft(mic_sig)
+            S_db = librosa.amplitude_to_db(np.abs(S), ref=np.max)
+            plt.figure(figsize=(10, 4))
+            librosa.display.specshow(S_db, sr=SAMPLE_RATE, x_axis='time', y_axis='linear', cmap='magma')
+            plt.colorbar(format="%+2.0f dB")
+            plt.title(f"{base_name} - Mic Input")
+            plt.tight_layout()
+            plt.savefig(mic_plot_path, dpi=100)
+            plt.close()
+            
+        # Gen Enhanced plot
+        enh_plot_path = os.path.join(out_plot_dir, f"{base_name}_enhanced.png")
+        S = librosa.stft(enh_sig)
+        S_db = librosa.amplitude_to_db(np.abs(S), ref=np.max)
+        plt.figure(figsize=(10, 4))
+        librosa.display.specshow(S_db, sr=SAMPLE_RATE, x_axis='time', y_axis='linear', cmap='magma')
+        plt.colorbar(format="%+2.0f dB")
+        plt.title(f"{base_name} - Enhanced Output")
+        plt.tight_layout()
+        plt.savefig(enh_plot_path, dpi=100)
+        plt.close()
+    
     print('='*50)
 
     return score
 
-def main(input_dir, dataset_dir, score_file, aec_moser, offset_t, worker=40):
+def main(input_dir, dataset_dir, score_file, aec_moser, offset_t, worker=40, plot=False):
     clips = glob.glob(os.path.join(input_dir, '**', '*.wav'), recursive=True)
 
     import multiprocessing as mp
@@ -269,7 +308,7 @@ def main(input_dir, dataset_dir, score_file, aec_moser, offset_t, worker=40):
     pbar.set_description("Compute metrics")
     pbar_update = lambda *args: pbar.update()
 
-    results = [pool.apply_async(step, args=(input_dir, dataset_dir, _, aec_moser, offset_t), callback=pbar_update) \
+    results = [pool.apply_async(step, args=(input_dir, dataset_dir, _, aec_moser, offset_t, plot), callback=pbar_update) \
                 for idx, _ in enumerate(clips)]
     scores = [p.get() for p in results]
     pool.close()
@@ -454,4 +493,4 @@ if __name__ == '__main__':
 
     aecmos = AECMOSEstimator(model_path)
 
-    main(input_dir, dataset_dir, score_file, aecmos, offset_t, worker)
+    main(input_dir, dataset_dir, score_file, aecmos, offset_t, worker, args.plot)

@@ -72,14 +72,14 @@ There are no code-level paths you need to manually update inside the `.py` files
 To evaluate the final results of the TSPNN model, copy and paste this command into your terminal:
 
 ```bash
-python eval.py --input ../results/output/ours --dataset ../results/blind_test_set_interspeech2021 --model_path Run_1657188842_Stage_0.onnx --score_file result.csv --worker 4
+python eval.py --input ../results/output/ours --dataset ../results/blind_test_set_interspeech2021 --model_path Run_1657188842_Stage_0.onnx --score_file result.csv --worker 4 --plot
 ```
 
 ### Command 2: Run Coarse-Stage Results
 To evaluate the intermediate (coarse) stage of the model:
 
 ```bash
-python eval.py --input ../results/output/coarse_stage --dataset ../results/blind_test_set_interspeech2021 --model_path Run_1657188842_Stage_0.onnx --score_file result_coarse_stage.csv --worker 4
+python eval.py --input ../results/output/coarse_stage --dataset ../results/blind_test_set_interspeech2021 --model_path Run_1657188842_Stage_0.onnx --score_file result_coarse_stage.csv --worker 4 --plot
 ```
 
 ### Important Command Arguments Explained:
@@ -88,6 +88,7 @@ python eval.py --input ../results/output/coarse_stage --dataset ../results/blind
 - `--model_path`: The pre-trained AI brain (`Run_1657188842_Stage_0.onnx`).
 - `--score_file`: The name of the Excel/CSV file where your final grades (metrics) will be saved.
 - `--worker 4`: This tells your computer how many files to process at exactly the same time. If you have a very powerful desktop, you can increase this to `20` or `40` to make it finish faster. For standard laptops, `4` is a very safe number that won't freeze your computer.
+- `--plot`: Tells the script to automatically draw and save the dB-scale Spectrogram plots of the audio signals as it calculates the scores.
 
 ---
 
