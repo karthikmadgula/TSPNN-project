@@ -4,3 +4,4 @@ onnxruntime
 pandas
 torch
 tqdm
+matplotlib
